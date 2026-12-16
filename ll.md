@@ -1,20 +1,19 @@
-Good — this is progress, not a dead end. `rpc_s_access_denied` here almost certainly means the password is correct and the connection reached CLIENT01, but **UAC remote token filtering** is blocking the local admin token — the exact same issue you hit with WS01 earlier in Lab 8, fixed there with a registry change.
+Same result both times — 31 characters, not 32. That rules out a one-off copy-paste glitch; it's consistently showing this way from the terminal itself.
 
-**On CLIENT01 (PowerShell as Administrator):**
-```powershell
-New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "LocalAccountTokenFilterPolicy" -Value 1 -PropertyType DWord -Force
+Count it character by character:
 ```
-
-This is the same fix that resolved it for WS01 — it tells Windows to stop filtering the admin token for local (non-domain, non-RID-500) accounts over the network.
-
-**Then verify it's set:**
-```powershell
-Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "LocalAccountTokenFilterPolicy"
+e1-9c-cf-75-ee-54-e0-6b-6a-59-07-af-13-ce-f4-2
 ```
+Every other hash in your output pairs up cleanly into bytes (`e1 9c cf 75...`), but this one ends in a single `2` instead of a pair like `42` or `02`. That strongly suggests the real hash ends in something like `...cef042` or `...cef402`, and a leading zero in the last byte is being dropped somewhere (either in copy-paste again, or — less likely — in how it's rendering in your terminal).
 
-**Then go back to Ubuntu and retry:**
+**Get this without relying on eyeballing it — redirect straight to a file and check the byte count precisely:**
 ```bash
-secretsdump.py labuser:'P@ssw0rd'@192.168.56.11
+secretsdump.py labuser:'P@ssw0rd'@192.168.56.11 2>/dev/null | grep "^labuser:" > labuser_hash.txt
+cat labuser_hash.txt
+awk -F: '{print length($4)}' labuser_hash.txt
 ```
 
-Paste all three outputs. One thing to double check before this: is `labuser` actually a **local** CLIENT01 account (not RID 500/built-in Administrator)? Earlier `whoami` output showed `client01\labuser`, which fits — just confirming that's still the account you're targeting, since this fix specifically addresses non-RID-500 local admins.
+The third command prints the exact character count of just the NTLM hash field (4th colon-separated value) — no room for me or you to miscount by eye. If it says `31`, we know the problem is real and not a copy-paste artifact, and we'd look at it differently (possibly re-run the whole dump once more to see if it's reproducible). If it says `32`, the earlier pastes just lost a character somewhere in transit.
+
+Paste all three outputs.
+
