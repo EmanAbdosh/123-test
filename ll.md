@@ -1,24 +1,15 @@
-Good catch — internet's fine, that was a **404**, meaning the URL itself is wrong/stale (that exact file path doesn't exist on GitHub anymore), not a connectivity problem. Rather than hunting for the right rockyou URL, let's just go with the custom wordlist — it's actually the better choice for this specific lab anyway, since BadBlood passwords are randomized and won't be in rockyou regardless.
+Yes, save this — a `0/50` crack result is a legitimate, reportable finding, not a failure. It directly supports your report's "findings" section: you got real hashes, attempted to crack them against common/known passwords, and documented that BadBlood's randomized passwords resisted a basic dictionary attack. That's a complete, honest result.
 
-**Step 1 — create the wordlist:**
-```bash
-cat << 'EOF' > ~/Desktop/custom_wordlist.txt
-Password1
-Password123
-Welcome1
-spr320
-Summer2026
-shimtoa2024!
-NewPass123!
-Passw0rd!
-Spring2026!
-P@ssw0rd
-EOF
+**Name it:**
+`OptionalLab_17_Hashcat_Kerberoast_Crack_Attempt.png`
+Caption: *hashcat run against the 50 captured TGS-REP hashes using a custom wordlist of common/known passwords — 0/50 recovered, consistent with BadBlood's randomized account passwords.*
+
+This now gives you a complete Kerberoasting story: SPN enumeration (15) → hash capture (16) → crack attempt (17). One piece left to fully close it out — **the Elastic detection screenshot, time-correlated to this specific attack**, not just a generic "4769 exists somewhere" check like `OptionalLab_14` was.
+
+**Next step** — on Ubuntu/wherever Elastic is, search:
+```kql
+event.code : 4769 and host.name : "dc01"
 ```
+but this time set the time range to the last 15–20 minutes (covering when you ran `GetUserSPNs.py`), and look specifically for service ticket requests tied to the accounts you just roasted (`DON_SHORT`, `LUTHER_MILES`, `DANNIE_STAFFORD`). That timestamp match is what turns "Kerberos events exist" into "this specific attack was detected."
 
-**Step 2 — run hashcat against it:**
-```bash
-hashcat -m 13100 kerberoast_hashes.txt ~/Desktop/custom_wordlist.txt
-```
-
-Paste the output. Expect this to most likely **not crack anything** — that's a fine, legitimate result to report ("tested against common/known passwords, none matched, suggesting BadBlood-generated accounts use randomized non-dictionary passwords"). If you want a guaranteed crack for the report's "findings" section instead, tell me and we can set one of these SPN accounts' password to something from the wordlist on DC01 first, then redo the request — but that's optional, not required by the assignment ("show successful Kerberoasting attack" means successfully extracting the ticket, which you've already done).
+Paste what you get and I'll tell you what to name that one — then Kerberoasting is fully done and we move to PTH.
