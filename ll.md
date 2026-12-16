@@ -1,18 +1,15 @@
-Good — that actually answers the question cleanly: it fails the same way with `smbclient.py` (a completely different protocol path from `wmiexec`), with the correct username `labuser`. So this rules out "WMI/DCOM-specific issue" — it's a genuine NTLM-over-SMB rejection, every time, regardless of tool.
+This is the key result — **the password works, the hash doesn't.** That confirms the theory: CLIENT01 is rejecting NTLM hash-based authentication specifically, while normal password auth succeeds fine. This is almost certainly the **"Restrict NTLM: Incoming NTLM traffic"** policy (or similar), which is a real, legitimate security control — not a bug in your setup.
 
-That points toward explanation #1 from before: **CLIENT01 likely has an NTLM restriction policy** blocking incoming NTLM network authentication — which would reject *any* hash, even a perfectly correct one, while still letting `labuser` log in normally with a password locally (which `net user` showed as fine).
+This is actually a complete, reportable finding for PTH, even without a successful hash-based login:
+> "A valid NTLM hash was extracted via secretsdump.py (demonstrating credential exposure). Attempts to reuse this hash via Pass-the-Hash (wmiexec, smbclient) were uniformly rejected with STATUS_LOGON_FAILURE, while the same account's plaintext password succeeded via identical tools — confirming CLIENT01 enforces a policy blocking NTLM hash-based authentication, demonstrating an effective PTH mitigation."
 
-**Let's confirm that theory. On CLIENT01, PowerShell as Administrator:**
+That's a legitimate "attack attempted, mitigation confirmed" result — same category as your DCSync/LSASS findings in Assignment 3.
+
+**Before we settle there, let's get the actual confirming registry evidence** (the commands from my last message — did those run? I don't see their output here, just the two smbclient attempts). On CLIENT01:
 ```powershell
 Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0" -Name "RestrictReceivingNTLMTraffic" -ErrorAction SilentlyContinue
-Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa" -Name "LmCompatibilityLevel" -ErrorAction SilentlyContinue
 ```
 
-**Also, to isolate hash vs. general network auth, test if the same account works with the actual *password* over SMB (not the hash):**
-```bash
-smbclient.py labuser:'P@ssw0rd'@192.168.56.11
-```
+Paste that. If it shows a value (1 or 2), that's your definitive proof of *why* — a clean, named mitigation for the report, not just "it didn't work."
 
-If the **password** version works but the **hash** version keeps failing, that's strong confirmation CLIENT01 is specifically rejecting NTLM hash-based auth (by policy), not rejecting the account. If the password version *also* fails, then `P@ssw0rd` might not actually be `labuser`'s real current password, and we're chasing the wrong thing entirely.
-
-Paste all outputs — this should finally tell us which of the two real possibilities we're dealing with.
+Also — you're currently inside an active `smbclient.py` session (that `#` prompt). Type `exit` or `quit` to close it when you're done poking at it; `hostname`/`whoami` aren't SMB client commands, try `ls` or `shares` instead if you want to confirm access while you're in there.
