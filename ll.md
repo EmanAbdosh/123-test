@@ -1,19 +1,10 @@
-Good news: `LockoutThreshold : 0` means lockout is disabled — safe to try different passwords without risk of locking the account.
+That's the issue — you reset the password to `NewPass123!` on DC01, but then ran `GetUserSPNs.py` with the **old** password `shimtoa2024!` still in the command. Of course it fails now — that password isn't valid anymore (it may not have been even before the reset, but now it's definitely not).
 
-But those last two commands (`pip3`, `nxc`) were run in **PowerShell on DC01**, not in Ubuntu's bash terminal — that's why they failed (they're Linux tools, DC01 is Windows). You're still on `PS C:\Users\Administrator>`. Go back to the **Ubuntu terminal** for this step.
-
-**Step 1 — on Ubuntu, test the SMB login quickly with impacket (no nxc needed, avoids the install question):**
+**Retry with the new password:**
 ```bash
-python3 ~/.local/share/pipx/venvs/impacket/bin/secretsdump.py -just-dc-ntlm spr320.test/Administrator:'shimtoa2024!'@192.168.56.10 2>&1 | head -20
+GetUserSPNs.py spr320.test/Administrator:'NewPass123!' -dc-ip 192.168.56.10 -request -outputfile kerberoast_hashes.txt
 ```
-This will either start dumping hashes (meaning the password's correct and we go straight back to Kerberoasting) or give a clear auth error at the top.
 
-Paste that output. If it's still an auth failure, the likely explanations are:
-- the password actually changed since Assignment 3
-- a hidden character got mangled when copy-pasted (smart quotes, trailing space)
+Paste the output. If this works, you should see a list of SPN accounts print to the screen (matching what you saw earlier — `MORGAN_OSBORNE`, `BRITNEY_HUBER`, etc.) and `kerberoast_hashes.txt` should then actually exist with content starting `$krb5tgs$23$...`.
 
-So also tell me: are you typing `shimtoa2024!` fresh right now, or copy-pasting it from somewhere? If you're not 100% sure it's current, the safest move is to go to **DC01** and reset it yourself so you know it for certain:
-```powershell
-Set-ADAccountPassword -Identity Administrator -Reset -NewPassword (ConvertTo-SecureString "NewPass123!" -AsPlainText -Force)
-```
-(Only do this if you're sure resetting Administrator's password won't break anything else you're relying on in this environment — flag that back to me if you're unsure.)
+If it *still* fails with the same invalid-credentials error, that would point to something else entirely (e.g. clock skew between Ubuntu and DC01 — Kerberos/LDAP auth is time-sensitive) and we'd check that next rather than guessing at more passwords.
