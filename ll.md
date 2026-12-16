@@ -1,15 +1,19 @@
-This is the key result — **the password works, the hash doesn't.** That confirms the theory: CLIENT01 is rejecting NTLM hash-based authentication specifically, while normal password auth succeeds fine. This is almost certainly the **"Restrict NTLM: Incoming NTLM traffic"** policy (or similar), which is a real, legitimate security control — not a bug in your setup.
+Good — let's make this one count rather than randomly retry the same thing.
 
-This is actually a complete, reportable finding for PTH, even without a successful hash-based login:
-> "A valid NTLM hash was extracted via secretsdump.py (demonstrating credential exposure). Attempts to reuse this hash via Pass-the-Hash (wmiexec, smbclient) were uniformly rejected with STATUS_LOGON_FAILURE, while the same account's plaintext password succeeded via identical tools — confirming CLIENT01 enforces a policy blocking NTLM hash-based authentication, demonstrating an effective PTH mitigation."
+**One meaningful variation worth trying: use the built-in Administrator account instead of labuser.** Looking back at your `secretsdump.py` output, `Administrator:500` has this hash:
+```
+31d6cfe0d16ae931b73c59d7e0c089c0
+```
+That's actually the well-known NTLM hash for an **empty password** — meaning this account has no password set. More importantly, RID 500 (built-in Administrator) is specifically **exempt** from the UAC remote token filtering we fixed earlier, and is sometimes exempt from NTLM restriction policies too, depending on how they're configured.
 
-That's a legitimate "attack attempted, mitigation confirmed" result — same category as your DCSync/LSASS findings in Assignment 3.
+**Try this from Ubuntu:**
+```bash
+wmiexec.py -hashes aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0 Administrator@192.168.56.11
+```
 
-**Before we settle there, let's get the actual confirming registry evidence** (the commands from my last message — did those run? I don't see their output here, just the two smbclient attempts). On CLIENT01:
+**At the same time, let's get that registry answer** — go to CLIENT01, PowerShell as Administrator, and run:
 ```powershell
 Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0" -Name "RestrictReceivingNTLMTraffic" -ErrorAction SilentlyContinue
 ```
 
-Paste that. If it shows a value (1 or 2), that's your definitive proof of *why* — a clean, named mitigation for the report, not just "it didn't work."
-
-Also — you're currently inside an active `smbclient.py` session (that `#` prompt). Type `exit` or `quit` to close it when you're done poking at it; `hostname`/`whoami` aren't SMB client commands, try `ls` or `shares` instead if you want to confirm access while you're in there.
+Paste both outputs. If the Administrator attempt works, that's your successful PTH right there — different account, same technique, clean proof. If it fails too, the registry check tells us definitively why, and we close this out as a confirmed-blocked attempt (which, as discussed, is still a complete, legitimate finding).
