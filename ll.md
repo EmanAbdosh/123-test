@@ -1,15 +1,10 @@
-That actually makes sense — earlier, the raw event you pasted showed the account/service info sitting inside the **`message`** field as block text ("Service Name: DC01$"), not necessarily broken out into a clean `winlog.event_data.ServiceName` field in this index's mapping. So filtering on that exact field name may be searching a field that's empty/unmapped here, even though the data exists in `message`.
+No problem — let's just check rather than guess.
 
-**Switch to a full-text search on the message field instead:**
-
-```kql
-event.code : 4769 and message : "DON_SHORT"
+**On CLIENT01, PowerShell (as Administrator):**
+```powershell
+Get-ChildItem -Path C:\ -Recurse -Filter "mimikatz.exe" -ErrorAction SilentlyContinue | Select-Object FullName
 ```
 
-And fix the time range properly this time — click the date picker and set it explicitly to **today (Dec 16), last 2 hours**, don't leave it on Dec 15.
+This searches the whole C: drive for it. It might take a minute or two to finish.
 
-Paste what comes back. If that still returns nothing, try without the event.code filter at all, just:
-```kql
-message : "DON_SHORT"
-```
-to see if the account name appears anywhere in today's logs — that tells us whether it's a field-naming problem or the event genuinely isn't there.
+Paste the result. If nothing comes back, that's totally fine and actually simpler — we'll pull the hash with `secretsdump.py` from Ubuntu instead (same tool you already have working from Kerberoasting, no new installs needed).
