@@ -1,14 +1,6 @@
-No real wordlist file exists — those are just hashcat's rule/mask files, not an actual password list. Nothing in `/usr/share/wordlists/` either.
+Good catch — internet's fine, that was a **404**, meaning the URL itself is wrong/stale (that exact file path doesn't exist on GitHub anymore), not a connectivity problem. Rather than hunting for the right rockyou URL, let's just go with the custom wordlist — it's actually the better choice for this specific lab anyway, since BadBlood passwords are randomized and won't be in rockyou regardless.
 
-Two options, and either is fine for the report (a "0 cracked, here's why" result is a legitimate finding too — BadBlood generates randomized passwords, so don't expect a crack):
-
-**Option A — try to download the real rockyou.txt (needs internet):**
-```bash
-wget https://raw.githubusercontent.com/brannondorsey/naive-hashcat/master/rockyou.txt -O ~/Desktop/rockyou.txt
-```
-If that fails (no internet access, like Kali had in earlier labs), we go to Option B.
-
-**Option B — build a small custom wordlist** (faster, and defensible for a lab report — you're testing whether these specific accounts use weak/common passwords, not doing a real-world crack):
+**Step 1 — create the wordlist:**
 ```bash
 cat << 'EOF' > ~/Desktop/custom_wordlist.txt
 Password1
@@ -24,4 +16,9 @@ P@ssw0rd
 EOF
 ```
 
-Try Option A first and paste the result. If it fails or times out, tell me and we'll run hashcat against the custom list from Option B instead — either way we get a documented result (cracked or not) to put in the report.
+**Step 2 — run hashcat against it:**
+```bash
+hashcat -m 13100 kerberoast_hashes.txt ~/Desktop/custom_wordlist.txt
+```
+
+Paste the output. Expect this to most likely **not crack anything** — that's a fine, legitimate result to report ("tested against common/known passwords, none matched, suggesting BadBlood-generated accounts use randomized non-dictionary passwords"). If you want a guaranteed crack for the report's "findings" section instead, tell me and we can set one of these SPN accounts' password to something from the wordlist on DC01 first, then redo the request — but that's optional, not required by the assignment ("show successful Kerberoasting attack" means successfully extracting the ticket, which you've already done).
