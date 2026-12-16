@@ -1,22 +1,15 @@
-This is genuinely a major result — you now have real crackable Kerberos ticket hashes (`$krb5tgs$23$...`) for multiple SPN accounts (DON_SHORT, LUTHER_MILES, DANNIE_STAFFORD). That's the successful Kerberoasting attack the assignment requires.
+Neither is installed — makes sense, this Ubuntu VM isn't Kali, so the usual wordlist path doesn't apply here.
 
-Following your lab's existing naming pattern (`OptionalLab_12_...`, `OptionalLab_13A/B/C_...`, `OptionalLab_14_...`), continue the sequence:
-
-**First screenshot (the SPN enumeration output):**
-`OptionalLab_15_Kerberoast_SPN_Enumeration.png`
-Caption: *GetUserSPNs.py querying spr320.test and listing Kerberoastable service accounts with their SPNs, group membership, and password age.*
-
-**Second screenshot (this one — the hash file content):**
-`OptionalLab_16_Kerberoast_Hash_Capture.png`
-Caption: *kerberoast_hashes.txt showing extracted TGS-REP hashes ($krb5tgs$23$...) for DON_SHORT, LUTHER_MILES, and DANNIE_STAFFORD — confirming a successful Kerberoasting attack.*
-
-**Next step** — crack at least one of these to get actual findings (how many cracked, what password) for your report:
+**Step 1 — install hashcat:**
 ```bash
-hashcat -m 13100 kerberoast_hashes.txt /usr/share/wordlists/rockyou.txt
-```
-If `rockyou.txt` isn't already unzipped:
-```bash
-sudo gzip -d /usr/share/wordlists/rockyou.txt.gz
+sudo apt update
+sudo apt install hashcat -y
 ```
 
-Paste the output once that runs — then we'll check `--show` for the result and move on to the DC01/Elastic 4769 correlation screenshot, which finishes off Kerberoasting entirely.
+**Step 2 — check if a wordlist exists anywhere already (don't assume rockyou is the only option):**
+```bash
+find / -iname "rockyou*" 2>/dev/null
+ls /usr/share/wordlists/ 2>/dev/null
+```
+
+Paste both outputs. If nothing turns up, we'll either download rockyou.txt directly or — faster for this purpose — just make a small custom wordlist containing a few likely candidates (since this is a BadBlood-seeded lab, not a real-world crack, you don't need a huge dictionary to get a documented result). Given you have internet access issues elsewhere in this lab, let's see what's already present before deciding which way to go.
