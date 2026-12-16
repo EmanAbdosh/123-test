@@ -451,3 +451,65 @@ klist
 **Do not reinstall anything or change your domain configuration yet.** Zero tickets in your local account session does not mean Kerberos is broken.
 
 Send me the results of Step 12.1 first.
+
+
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+
+Your first screenshot is correct. The second screenshot shows zero Kerberos tickets because you are logged in using a local account rather than a domain account.
+
+## **Step 12 — Screenshot verification**
+
+| Check                  | Result           | Status             |
+| ---------------------- | ---------------- | ------------------ |
+| Kerberos service (KDC) | Running          | Correct            |
+| Current user           | client01\labuser | Local account      |
+| Cached tickets         | 0                | Needs verification |
+
+Save your existing screenshots as:
+
+- `OptionalLab_11A_KDC_Service.png`
+- `OptionalLab_11B_Local_Account_No_Tickets.png`
+
+Keep both because they demonstrate the difference between a running Kerberos service and a local user session.
+
+## **Step 12.1 — Verify domain connectivity**
+
+**VM: CLIENT01**
+
+Open PowerShell as Administrator and run these commands separately:
+
+```
+Test-ComputerSecureChannel -Verbose
+```
+
+```
+nslookup dc01.spr320.test
+```
+
+```
+w32tm /query /status
+```
+
+The first command checks the domain trust relationship, the second checks DNS resolution, and the third checks time synchronization.
+
+The expected result for the first command is `True`.
+
+📸 **Save as:** `OptionalLab_11C_Domain_Connectivity.png`
+
+## **Step 12.2 — Check Kerberos as a domain user**
+
+On CLIENT01, switch users and sign in using an existing authorized domain user account rather than the local `labuser` account.
+
+Open a normal PowerShell window and run:
+
+```
+whoami
+klist
+```
+
+📸 **Save as:** `OptionalLab_11D_Domain_Kerberos_Tickets.png`
+
+**Do not reinstall anything or change your domain configuration yet.** Zero tickets in your local account session does not mean Kerberos is broken.
+
+Send me the results of Step 12.1 first.
