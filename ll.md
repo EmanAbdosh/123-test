@@ -1,38 +1,39 @@
-Excellent! This is correct. The command worked successfully.
+**Yes! Step 14 is successfully completed.** Your screenshots show both Kerberos event IDs 4768 and 4769.
 
-&#x20;Correct VM: DC01
+### **Save your screenshots**
 
-&#x20;Correct account: spr320\administrator
+| Picture | Screenshot name                               |
+| ------- | --------------------------------------------- |
+| First   | `OptionalLab_13A_Kerberos_Event_Query.png`    |
+| Second  | `OptionalLab_13B_Kerberos_Ticket_Events.png`  |
+| Third   | `OptionalLab_13C_Kerberos_Service_Ticket.png` |
 
-&#x20;SPN verification successful
+### **What your results mean**
 
-&#x20;Registered services displayed
+| Result               | Meaning                          |
+| -------------------- | -------------------------------- |
+| Event 4768           | Ticket Granting Ticket requested |
+| Event 4769           | Service ticket requested         |
+| Encryption type 0x12 | AES-256 encryption               |
+| Failure code 0x0     | Successful request               |
+| Client address ::1   | Request originated locally       |
 
-**Save this screenshot as:**
+These screenshots confirm normal Kerberos activity. They do not prove that a Kerberoasting attack occurred.
 
-`OptionalLab_12_SPN_Configuration.png`
+## **Step 15 — Elastic detection verification**
 
-**Figure 12.** Successful verification of registered Service Principal Names on the DC01 domain controller.
+**Machine:** Your main computer, using the Elastic web interface.
 
-## **Step 14 — Kerberos event logs**
-
-**VM: DC01 (stay on the same machine).**
-
-Run the following command in the same PowerShell window:
+Open **Elastic → Discover** and enter this KQL query:
 
 ```
-Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4768,4769} -MaxEvents 5 | Format-List TimeCreated,Id,Message
+event.code: "4768" OR event.code: "4769"
 ```
 
-This checks existing Kerberos authentication logs.
+Set the time range to **Last 24 hours** and refresh.
 
-| Event ID | Meaning                         |
-| -------- | ------------------------------- |
-| 4768     | Ticket Granting Ticket request  |
-| 4769     | Kerberos service ticket request |
+**Screenshot name:** `OptionalLab_14_Kerberos_Elastic_Detection.png`
 
-**Screenshot name:** `OptionalLab_13_Kerberos_Events.png`
+Send me the result.
 
-Send me the result. If no events are found, send me that result too.
-
-We are still leaving the CLIENT01 login issue for later.
+You can minimize DC01 now. We do not need to change anything on CLIENT01.
