@@ -1,18 +1,18 @@
-These are the same two outputs from before (wmiexec retry failing again, and `net user labuser`) — still no `smbclient.py` result, which is the one that actually tells us whether the hash itself works. I'll give you names for what you have, but we still need that test before PTH is resolved one way or the other.
+No — the Ubuntu version itself wouldn't cause this. `impacket` is just Python, and NTLM authentication works the same regardless of which Linux distro is running it. Ubuntu 24.04 isn't a likely culprit here.
 
-**Name them:**
+More plausible explanations for `STATUS_LOGON_FAILURE` specifically:
 
-`OptionalLab_21_WMIExec_PTH_Attempt_Failed.png`
-Caption: *wmiexec.py attempt to authenticate to CLIENT01 using labuser's NTLM hash, resulting in STATUS_LOGON_FAILURE — under investigation.*
+1. **An NTLM restriction policy on CLIENT01** — Windows 11 can have "Network security: Restrict NTLM" policies that block incoming NTLM authentication (which is exactly what pass-the-hash relies on) while still allowing normal interactive/Kerberos logons. This would explain why the account works fine locally but rejects hash-based network auth specifically.
 
-`OptionalLab_22_Labuser_Account_Status_Verification.png`
-Caption: *Confirming labuser's account status on CLIENT01 via `net user` — active, not locked out, local Administrator, password set Dec 15 (before the hash was extracted), ruling out account lockout as the cause of the PTH failure.*
+2. **SMB signing requirements** — if CLIENT01 requires SMB signing and the impacket version/config isn't negotiating it correctly, you can get an auth-looking failure that's really a protocol mismatch.
 
-**Now, the actual next step — run this in Ubuntu** (this is the one piece of evidence we still don't have):
+3. Less likely, but possible: the hash is stale somehow despite the Dec 15 password-set date lining up — worth ruling out last.
+
+I'm genuinely not certain which of these it is without more data — that's exactly why the `smbclient.py` test matters: it's a different protocol path than `wmiexec`/DCOM, so it'll help tell us if this is "the hash/NTLM itself is rejected everywhere" vs. "something specific to how wmiexec connects."
+
+Run this now and paste the exact output:
 ```bash
 smbclient.py -hashes aad3b435b51404eeaad3b435b51404ee:e19ccf75ee54e06b6a5907af13cef42 labuser@192.168.56.11
 ```
 
-This will tell us definitively: if it fails too, it's a hash/NTLM policy issue (not specific to `wmiexec`); if it succeeds, it's something specific to WMI/DCOM and we pivot to a different exec method (like `psexec.py` or `smbexec.py`) instead of chasing `wmiexec` further.
-
-Paste that exact output before we name anything else — I don't want to keep naming screenshots of the same unresolved failure.
+That result will actually narrow this down instead of us guessing further.
