@@ -1,38 +1,51 @@
-You followed the steps, but PowerShell is still running under the **local account**, not the domain account.
+Okay, since `labuser` is your only available login account, let's create a standard domain test account.
 
-Your screenshot shows:
+## **Step 1 — DC01**
 
-```
-client01\labuser
-Cached Tickets: (0)
-```
-
-Your network and time synchronization are already working. Do not change them again.
-
-## **Step 1: Check available domain users**
-
-**VM: DC01 (Windows Server 2022)**
-
-Open PowerShell and run:
+Open PowerShell as administrator and run:
 
 ```
-Get-ADUser -Filter * | Select-Object Name, SamAccountName, Enabled
+New-ADUser -Name "Kerberos Test" -SamAccountName "kerbtest" -UserPrincipalName "kerbtest@spr320.test" -AccountPassword (Read-Host "Enter password" -AsSecureString) -Enabled $true
 ```
 
-This displays the domain accounts and whether they are enabled.
+Enter a new password that meets your domain's password requirements.
 
-## **Step 2: Send me the output**
+Verify the account:
 
-We need to confirm which domain account you can use to sign in to CLIENT01.
+```
+Get-ADUser kerbtest
+```
 
-Also, when you open PowerShell after signing in, **do not select Run as administrator**. Open it normally, because elevation using local administrator credentials could explain why you are still seeing the local account.
+## **Step 2 — CLIENT01**
 
-You do not need to reinstall anything or rejoin the domain.
+Sign out of `labuser` and select **Other user**.
+
+Use the following credentials:
+
+- Username: `kerbtest@spr320.test`
+- Password: The password you just created.
+
+## **Step 3 — Verify Kerberos**
+
+Open PowerShell normally and run:
+
+```
+whoami
+klist
+```
+
+You should see `spr320\kerbtest` and cached Kerberos tickets.
+
+**Screenshot name:**
+
+`OptionalLab_11E_Domain_Kerberos_Tickets.png`
+
+Send me the result. If the login screen still does not show **Other user**, send me a screenshot of that screen instead.
 
 
 
 
-
+llllllllllllllllllll
 
 
 Based on your 62-page Assignment 3 report, you have already completed much of the infrastructure needed for the optional lab. **You do not need to start from scratch or create new VMs.**
