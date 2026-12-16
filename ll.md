@@ -1,21 +1,19 @@
-That error (`data 52e`) is Windows' standard code for **bad username or password** — not a bug, a wrong credential. Being logged in interactively on DC01 as `Administrator` doesn't tell us the password `shimtoa2024!` is still correct; it may have been changed since, or it could be a typo carried over from the Assignment 3 session.
+Good news: `LockoutThreshold : 0` means lockout is disabled — safe to try different passwords without risk of locking the account.
 
-Before retrying blindly — repeated failed attempts could trigger an account lockout if one's configured, and locking out the domain's actual Administrator account would be a real problem. Let's check that first.
+But those last two commands (`pip3`, `nxc`) were run in **PowerShell on DC01**, not in Ubuntu's bash terminal — that's why they failed (they're Linux tools, DC01 is Windows). You're still on `PS C:\Users\Administrator>`. Go back to the **Ubuntu terminal** for this step.
 
-**Step 1 — check the domain's lockout policy on DC01 (PowerShell):**
+**Step 1 — on Ubuntu, test the SMB login quickly with impacket (no nxc needed, avoids the install question):**
+```bash
+python3 ~/.local/share/pipx/venvs/impacket/bin/secretsdump.py -just-dc-ntlm spr320.test/Administrator:'shimtoa2024!'@192.168.56.10 2>&1 | head -20
+```
+This will either start dumping hashes (meaning the password's correct and we go straight back to Kerberoasting) or give a clear auth error at the top.
+
+Paste that output. If it's still an auth failure, the likely explanations are:
+- the password actually changed since Assignment 3
+- a hidden character got mangled when copy-pasted (smart quotes, trailing space)
+
+So also tell me: are you typing `shimtoa2024!` fresh right now, or copy-pasting it from somewhere? If you're not 100% sure it's current, the safest move is to go to **DC01** and reset it yourself so you know it for certain:
 ```powershell
-Get-ADDefaultDomainPasswordPolicy
+Set-ADAccountPassword -Identity Administrator -Reset -NewPassword (ConvertTo-SecureString "NewPass123!" -AsPlainText -Force)
 ```
-Look at `LockoutThreshold` — if it's `0`, lockout is disabled and we're safe to try a few passwords. If it's a nonzero number, don't guess at passwords repeatedly.
-
-**Step 2 — verify the actual current password without touching Kerberos.** From Ubuntu, test the credential against SMB only (safer, clearer error):
-```bash
-pip3 list 2>/dev/null | grep -i netexec
-```
-or check if it's installed as `nxc` (you used this in Lab 8 before):
-```bash
-nxc smb 192.168.56.10 -u Administrator -p 'shimtoa2024!'
-```
-This will clearly say `[+]` (success) or `[-]` (failed) without any lockout risk from Kerberos-specific attempts.
-
-Paste Step 1's `LockoutThreshold` value and Step 2's output. If the password's genuinely wrong, tell me — are you certain `shimtoa2024!` is still the right one for *this* spr320.test environment, or might it have been reset/different from what Assignment 3 used?
+(Only do this if you're sure resetting Administrator's password won't break anything else you're relying on in this environment — flag that back to me if you're unsure.)
