@@ -1,3 +1,40 @@
+You followed the steps, but PowerShell is still running under the **local account**, not the domain account.
+
+Your screenshot shows:
+
+```
+client01\labuser
+Cached Tickets: (0)
+```
+
+Your network and time synchronization are already working. Do not change them again.
+
+## **Step 1: Check available domain users**
+
+**VM: DC01 (Windows Server 2022)**
+
+Open PowerShell and run:
+
+```
+Get-ADUser -Filter * | Select-Object Name, SamAccountName, Enabled
+```
+
+This displays the domain accounts and whether they are enabled.
+
+## **Step 2: Send me the output**
+
+We need to confirm which domain account you can use to sign in to CLIENT01.
+
+Also, when you open PowerShell after signing in, **do not select Run as administrator**. Open it normally, because elevation using local administrator credentials could explain why you are still seeing the local account.
+
+You do not need to reinstall anything or rejoin the domain.
+
+
+
+
+
+
+
 Based on your 62-page Assignment 3 report, you have already completed much of the infrastructure needed for the optional lab. **You do not need to start from scratch or create new VMs.**
 
 ## **1. What you already have**
