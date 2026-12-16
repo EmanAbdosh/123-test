@@ -1,15 +1,22 @@
-That explains everything. **DC01's query worked perfectly** — `Administrator` is a real domain account, and it found a real list of Kerberoastable targets (BadBlood-seeded service accounts with SPNs: `MORGAN_OSBORNE`, `BRITNEY_HUBER`, `RON_CARVER`, `MAMIE_WALLACE`, `MITCHELL_DAVIS`, `ROBT_HURST`, `SHERRY_MICHAEL`, `STEFANIE_FINLEY`).
+`impacket-GetUserSPNs` not existing means impacket's scripts either aren't installed, or are installed but not on PATH — same pattern as the `bloodhound-python` issue from Assignment 3. Let's check before installing anything blind.
 
-**CLIENT01 failed because `labuser` is a local CLIENT01 account, not a domain account** (`whoami /upn` confirms it: "not a domain user"). That's not a bug to fix — it just means CLIENT01 can't run AD queries unless you're logged in as a domain user there. For Kerberoasting itself, this doesn't matter: we'll run the actual attack from Ubuntu using domain credentials, same as DC01 just proved works.
-
-## Next step — request the TGS ticket (this is the actual attack)
-
-On **Ubuntu**, run:
+**Step 1 — check if impacket is installed at all (just not the console-script wrapper):**
 ```bash
-impacket-GetUserSPNs spr320.test/Administrator:'shimtoa2024!' -dc-ip <DC01_IP> -request -outputfile kerberoast_hashes.txt
+pip3 show impacket
 ```
-Replace `<DC01_IP>` with DC01's actual IP (whatever it is in this environment — `192.168.56.10` was from a different session, don't assume it's the same here). Use whatever Administrator password actually works now.
+and
+```bash
+find ~ -iname "GetUserSPNs.py" 2>/dev/null
+```
 
-This should list all the SPN accounts (matching what you just saw) and — because of `-request` — pull a crackable Kerberos ticket hash for each.
+Paste both outputs. If `pip3 show impacket` returns version info, it's installed but the scripts might be under a different name or path (common with impacket — the raw script is often `GetUserSPNs.py`, not `impacket-GetUserSPNs`). If `find` turns up a path like `~/.local/lib/python3.x/site-packages/impacket/examples/GetUserSPNs.py`, we can run it directly with `python3 <path>`.
 
-Paste the output once you run it, especially confirming whether `kerberoast_hashes.txt` actually got populated (`cat kerberoast_hashes.txt` to check) — I want to see a real `$krb5tgs$23$...` hash before we move to cracking it. If Ubuntu doesn't have `impacket-GetUserSPNs` installed, tell me that too rather than me assuming it's there.
+If neither finds anything, it's not installed, and we'll install it cleanly with pipx (same pattern that worked for `bloodhound-python` earlier):
+```bash
+sudo apt install pipx -y
+pipx ensurepath
+pipx install impacket
+```
+then open a **new terminal** (don't reuse this one — PATH won't update in the current shell) and retry.
+
+Run Step 1 first and tell me what comes back — no point installing if it's already there under a different name.
