@@ -1,16 +1,15 @@
-That event is `Administrator` requesting a ticket for `DC01$` (the machine account itself) — that's routine domain activity (e.g. SMB/LDAP service access), not your Kerberoasting attempt. Your attack requested tickets *for* `DON_SHORT`, `LUTHER_MILES`, `DANNIE_STAFFORD` as the **Service Name**, run as `Administrator` (now with the reset password) as the **Account Name**. This event has the right account but wrong service — so it confirms events are flowing, but it's not your evidence yet.
+That actually makes sense — earlier, the raw event you pasted showed the account/service info sitting inside the **`message`** field as block text ("Service Name: DC01$"), not necessarily broken out into a clean `winlog.event_data.ServiceName` field in this index's mapping. So filtering on that exact field name may be searching a field that's empty/unmapped here, even though the data exists in `message`.
 
-This actually answers the "why empty" question from before, partially: 4769 events exist and auditing works — you were just filtering/looking at the wrong time window or wrong field combination.
+**Switch to a full-text search on the message field instead:**
 
-**Try this exact query instead, scoped to any of the three roasted accounts as the Service Name:**
 ```kql
-event.code : 4769 and winlog.event_data.ServiceName : "DON_SHORT"
-```
-or broader, to catch all three at once:
-```kql
-event.code : 4769 and (winlog.event_data.ServiceName : "DON_SHORT" or winlog.event_data.ServiceName : "LUTHER_MILES" or winlog.event_data.ServiceName : "DANNIE_STAFFORD")
+event.code : 4769 and message : "DON_SHORT"
 ```
 
-Set the time range to **today, last few hours** (not just the last 10 minutes — give it room, timestamps/timezones between Ubuntu and DC01 can be offset). Keep the Data view as whatever showed you this `Administrator@SPR320.TEST` / `DC01$` result just now, since that's clearly the right index.
+And fix the time range properly this time — click the date picker and set it explicitly to **today (Dec 16), last 2 hours**, don't leave it on Dec 15.
 
-Paste what comes back. If this specific query returns results, that's your real, correlated Kerberoasting detection — name-worthy and report-ready.
+Paste what comes back. If that still returns nothing, try without the event.code filter at all, just:
+```kql
+message : "DON_SHORT"
+```
+to see if the account name appears anywhere in today's logs — that tells us whether it's a field-naming problem or the event genuinely isn't there.
