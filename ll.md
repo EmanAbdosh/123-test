@@ -394,122 +394,68 @@ ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
 
 
 
-Your first screenshot is correct. The second screenshot shows zero Kerberos tickets because you are logged in using a local account rather than a domain account.
+Good! Your domain connection is working. There are only two things we need to address before finishing the Kerberos verification.
 
-## **Step 12 — Screenshot verification**
+## **1. Check your results**
 
-| Check                  | Result           | Status             |
-| ---------------------- | ---------------- | ------------------ |
-| Kerberos service (KDC) | Running          | Correct            |
-| Current user           | client01\labuser | Local account      |
-| Cached tickets         | 0                | Needs verification |
+| Test                  | Result           | Status             |
+| --------------------- | ---------------- | ------------------ |
+| Domain secure channel | True             | &#x20;Passed       |
+| Domain name           | spr320.test      | &#x20;Passed       |
+| DNS resolution        | 192.168.56.10    | &#x20;Passed       |
+| Time synchronization  | Not synchronized | &#x20;Needs fixing |
+| Current account       | client01\labuser | Local account      |
+| Kerberos tickets      | 0                | Pending            |
 
-Save your existing screenshots as:
+📸 Save this screenshot as:
 
-- `OptionalLab_11A_KDC_Service.png`
-- `OptionalLab_11B_Local_Account_No_Tickets.png`
+`OptionalLab_11C_Domain_Connectivity.png`
 
-Keep both because they demonstrate the difference between a running Kerberos service and a local user session.
-
-## **Step 12.1 — Verify domain connectivity**
+## **2. Fix time synchronization**
 
 **VM: CLIENT01**
 
-Open PowerShell as Administrator and run these commands separately:
+**PowerShell as Administrator**
+
+Run these commands separately:
 
 ```
-Test-ComputerSecureChannel -Verbose
+w32tm /config /syncfromflags:domhier /update
 ```
 
 ```
-nslookup dc01.spr320.test
+Restart-Service w32time
+```
+
+```
+w32tm /resync /rediscover
 ```
 
 ```
 w32tm /query /status
 ```
 
-The first command checks the domain trust relationship, the second checks DNS resolution, and the third checks time synchronization.
+Kerberos requires the client and domain controller clocks to be closely synchronized.
 
-The expected result for the first command is `True`.
+📸 Save the successful result as:
 
-📸 **Save as:** `OptionalLab_11C_Domain_Connectivity.png`
+`OptionalLab_11D_Time_Synchronization.png`
 
-## **Step 12.2 — Check Kerberos as a domain user**
+## **3. Sign in using a domain account**
 
-On CLIENT01, switch users and sign in using an existing authorized domain user account rather than the local `labuser` account.
+After fixing the time, switch users on CLIENT01 and sign in with an existing domain account.
 
-Open a normal PowerShell window and run:
-
-```
-whoami
-klist
-```
-
-📸 **Save as:** `OptionalLab_11D_Domain_Kerberos_Tickets.png`
-
-**Do not reinstall anything or change your domain configuration yet.** Zero tickets in your local account session does not mean Kerberos is broken.
-
-Send me the results of Step 12.1 first.
-
-
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-
-
-Your first screenshot is correct. The second screenshot shows zero Kerberos tickets because you are logged in using a local account rather than a domain account.
-
-## **Step 12 — Screenshot verification**
-
-| Check                  | Result           | Status             |
-| ---------------------- | ---------------- | ------------------ |
-| Kerberos service (KDC) | Running          | Correct            |
-| Current user           | client01\labuser | Local account      |
-| Cached tickets         | 0                | Needs verification |
-
-Save your existing screenshots as:
-
-- `OptionalLab_11A_KDC_Service.png`
-- `OptionalLab_11B_Local_Account_No_Tickets.png`
-
-Keep both because they demonstrate the difference between a running Kerberos service and a local user session.
-
-## **Step 12.1 — Verify domain connectivity**
-
-**VM: CLIENT01**
-
-Open PowerShell as Administrator and run these commands separately:
-
-```
-Test-ComputerSecureChannel -Verbose
-```
-
-```
-nslookup dc01.spr320.test
-```
-
-```
-w32tm /query /status
-```
-
-The first command checks the domain trust relationship, the second checks DNS resolution, and the third checks time synchronization.
-
-The expected result for the first command is `True`.
-
-📸 **Save as:** `OptionalLab_11C_Domain_Connectivity.png`
-
-## **Step 12.2 — Check Kerberos as a domain user**
-
-On CLIENT01, switch users and sign in using an existing authorized domain user account rather than the local `labuser` account.
-
-Open a normal PowerShell window and run:
+Then run:
 
 ```
 whoami
 klist
 ```
 
-📸 **Save as:** `OptionalLab_11D_Domain_Kerberos_Tickets.png`
+You should see a domain username and Kerberos tickets.
 
-**Do not reinstall anything or change your domain configuration yet.** Zero tickets in your local account session does not mean Kerberos is broken.
+📸 Save as:
 
-Send me the results of Step 12.1 first.
+`OptionalLab_11E_Domain_Kerberos_Tickets.png`
+
+**For now, complete Step 2 and send me the screenshot.** You do not need to reinstall anything or rejoin the domain.
