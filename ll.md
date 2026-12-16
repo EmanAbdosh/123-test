@@ -1,15 +1,27 @@
-Neither is installed — makes sense, this Ubuntu VM isn't Kali, so the usual wordlist path doesn't apply here.
+No real wordlist file exists — those are just hashcat's rule/mask files, not an actual password list. Nothing in `/usr/share/wordlists/` either.
 
-**Step 1 — install hashcat:**
+Two options, and either is fine for the report (a "0 cracked, here's why" result is a legitimate finding too — BadBlood generates randomized passwords, so don't expect a crack):
+
+**Option A — try to download the real rockyou.txt (needs internet):**
 ```bash
-sudo apt update
-sudo apt install hashcat -y
+wget https://raw.githubusercontent.com/brannondorsey/naive-hashcat/master/rockyou.txt -O ~/Desktop/rockyou.txt
+```
+If that fails (no internet access, like Kali had in earlier labs), we go to Option B.
+
+**Option B — build a small custom wordlist** (faster, and defensible for a lab report — you're testing whether these specific accounts use weak/common passwords, not doing a real-world crack):
+```bash
+cat << 'EOF' > ~/Desktop/custom_wordlist.txt
+Password1
+Password123
+Welcome1
+spr320
+Summer2026
+shimtoa2024!
+NewPass123!
+Passw0rd!
+Spring2026!
+P@ssw0rd
+EOF
 ```
 
-**Step 2 — check if a wordlist exists anywhere already (don't assume rockyou is the only option):**
-```bash
-find / -iname "rockyou*" 2>/dev/null
-ls /usr/share/wordlists/ 2>/dev/null
-```
-
-Paste both outputs. If nothing turns up, we'll either download rockyou.txt directly or — faster for this purpose — just make a small custom wordlist containing a few likely candidates (since this is a BadBlood-seeded lab, not a real-world crack, you don't need a huge dictionary to get a documented result). Given you have internet access issues elsewhere in this lab, let's see what's already present before deciding which way to go.
+Try Option A first and paste the result. If it fails or times out, tell me and we'll run hashcat against the custom list from Option B instead — either way we get a documented result (cracked or not) to put in the report.
