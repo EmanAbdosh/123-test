@@ -1,10 +1,22 @@
-That's the issue — you reset the password to `NewPass123!` on DC01, but then ran `GetUserSPNs.py` with the **old** password `shimtoa2024!` still in the command. Of course it fails now — that password isn't valid anymore (it may not have been even before the reset, but now it's definitely not).
+This is genuinely a major result — you now have real crackable Kerberos ticket hashes (`$krb5tgs$23$...`) for multiple SPN accounts (DON_SHORT, LUTHER_MILES, DANNIE_STAFFORD). That's the successful Kerberoasting attack the assignment requires.
 
-**Retry with the new password:**
+Following your lab's existing naming pattern (`OptionalLab_12_...`, `OptionalLab_13A/B/C_...`, `OptionalLab_14_...`), continue the sequence:
+
+**First screenshot (the SPN enumeration output):**
+`OptionalLab_15_Kerberoast_SPN_Enumeration.png`
+Caption: *GetUserSPNs.py querying spr320.test and listing Kerberoastable service accounts with their SPNs, group membership, and password age.*
+
+**Second screenshot (this one — the hash file content):**
+`OptionalLab_16_Kerberoast_Hash_Capture.png`
+Caption: *kerberoast_hashes.txt showing extracted TGS-REP hashes ($krb5tgs$23$...) for DON_SHORT, LUTHER_MILES, and DANNIE_STAFFORD — confirming a successful Kerberoasting attack.*
+
+**Next step** — crack at least one of these to get actual findings (how many cracked, what password) for your report:
 ```bash
-GetUserSPNs.py spr320.test/Administrator:'NewPass123!' -dc-ip 192.168.56.10 -request -outputfile kerberoast_hashes.txt
+hashcat -m 13100 kerberoast_hashes.txt /usr/share/wordlists/rockyou.txt
+```
+If `rockyou.txt` isn't already unzipped:
+```bash
+sudo gzip -d /usr/share/wordlists/rockyou.txt.gz
 ```
 
-Paste the output. If this works, you should see a list of SPN accounts print to the screen (matching what you saw earlier — `MORGAN_OSBORNE`, `BRITNEY_HUBER`, etc.) and `kerberoast_hashes.txt` should then actually exist with content starting `$krb5tgs$23$...`.
-
-If it *still* fails with the same invalid-credentials error, that would point to something else entirely (e.g. clock skew between Ubuntu and DC01 — Kerberos/LDAP auth is time-sensitive) and we'd check that next rather than guessing at more passwords.
+Paste the output once that runs — then we'll check `--show` for the result and move on to the DC01/Elastic 4769 correlation screenshot, which finishes off Kerberoasting entirely.
