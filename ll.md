@@ -1,16 +1,20 @@
-Good — that settles it, no Mimikatz, so we use **impacket's `secretsdump.py` from Ubuntu** instead. Simpler anyway since it's already installed and working.
+Good — this is progress, not a dead end. `rpc_s_access_denied` here almost certainly means the password is correct and the connection reached CLIENT01, but **UAC remote token filtering** is blocking the local admin token — the exact same issue you hit with WS01 earlier in Lab 8, fixed there with a registry change.
 
-**Step 1 — dump CLIENT01's local SAM hashes from Ubuntu.** You'll need local admin credentials on CLIENT01 (likely `labuser`, based on earlier output, or the local Administrator account — whichever you know the password for):
+**On CLIENT01 (PowerShell as Administrator):**
+```powershell
+New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "LocalAccountTokenFilterPolicy" -Value 1 -PropertyType DWord -Force
+```
 
+This is the same fix that resolved it for WS01 — it tells Windows to stop filtering the admin token for local (non-domain, non-RID-500) accounts over the network.
+
+**Then verify it's set:**
+```powershell
+Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" -Name "LocalAccountTokenFilterPolicy"
+```
+
+**Then go back to Ubuntu and retry:**
 ```bash
-secretsdump.py labuser:'<PASSWORD>'@<CLIENT01_IP>
+secretsdump.py labuser:'P@ssw0rd'@192.168.56.11
 ```
 
-Replace `<PASSWORD>` with labuser's actual password, and `<CLIENT01_IP>` with CLIENT01's real IP (check with `ipconfig` on CLIENT01 if unsure — don't assume it's the same as any earlier session).
-
-This should print out a list of local accounts with their NTLM hashes, formatted like:
-```
-Administrator:500:aad3b435b51404eeaad3b435b51404ee:<32-char-hash>:::
-```
-
-Paste the output. If it fails with an access/auth error (wouldn't be surprising given today's pattern), paste the exact error and we'll troubleshoot before trying anything else — same approach as Kerberoasting, confirm each step before building on it.
+Paste all three outputs. One thing to double check before this: is `labuser` actually a **local** CLIENT01 account (not RID 500/built-in Administrator)? Earlier `whoami` output showed `client01\labuser`, which fits — just confirming that's still the account you're targeting, since this fix specifically addresses non-RID-500 local admins.
