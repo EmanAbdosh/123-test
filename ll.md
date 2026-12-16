@@ -1,47 +1,43 @@
-Okay, since `labuser` is your only available login account, let's create a standard domain test account.
+Let's continue and skip the domain user login for now.
 
-## **Step 1 — DC01**
+## **Step 13 — SPN verification**
 
-Open PowerShell as administrator and run:
+**VM:** DC01\
+**Application:** PowerShell as Administrator
 
-```
-New-ADUser -Name "Kerberos Test" -SamAccountName "kerbtest" -UserPrincipalName "kerbtest@spr320.test" -AccountPassword (Read-Host "Enter password" -AsSecureString) -Enabled $true
-```
-
-Enter a new password that meets your domain's password requirements.
-
-Verify the account:
+Run:
 
 ```
-Get-ADUser kerbtest
+setspn -L DC01
 ```
 
-## **Step 2 — CLIENT01**
+This displays the existing Service Principal Names registered for DC01.
 
-Sign out of `labuser` and select **Other user**.
+SPNs identify services in Active Directory and allow Kerberos to authenticate access to them.
 
-Use the following credentials:
+📸 **Screenshot name:** `OptionalLab_12_SPN_Configuration.png`
 
-- Username: `kerbtest@spr320.test`
-- Password: The password you just created.
+**Figure 12.** Existing Service Principal Names registered on the domain controller.
 
-## **Step 3 — Verify Kerberos**
+## **Step 14 — Kerberos event logs**
 
-Open PowerShell normally and run:
+Stay on DC01 and run:
 
 ```
-whoami
-klist
+Get-WinEvent -FilterHashtable @{
+    LogName='Security'
+    Id=4768,4769
+} -MaxEvents 5 | Format-List TimeCreated,Id,Message
 ```
 
-You should see `spr320\kerbtest` and cached Kerberos tickets.
+| Event ID | Meaning                           |
+| -------- | --------------------------------- |
+| 4768     | Ticket Granting Ticket requested  |
+| 4769     | Kerberos service ticket requested |
 
-**Screenshot name:**
+📸 **Screenshot name:** `OptionalLab_13_Kerberos_Events.png`
 
-`OptionalLab_11E_Domain_Kerberos_Tickets.png`
-
-Send me the result. If the login screen still does not show **Other user**, send me a screenshot of that screen instead.
-
+Send me both screenshots. These commands only inspect your existing configuration and logs. You do not need to create any new accounts or change settings.
 
 
 
