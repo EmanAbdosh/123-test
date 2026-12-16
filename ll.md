@@ -1,3 +1,6 @@
+setspn -T spr320.test -Q */*
+
+
 **Yes! Step 14 is successfully completed.** Your screenshots show both Kerberos event IDs 4768 and 4769.
 
 ### **Save your screenshots**
